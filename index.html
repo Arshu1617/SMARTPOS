@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>SmartPOS - Cloud POS Demo</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="logo">SmartPOS</div>
+    <div class="topbar-right">
+      <select id="storeSelect"></select>
+      <button id="newStoreBtn" class="btn sm">+ Store</button>
+      <span id="cashSessionStatus" class="badge"></span>
+      <button id="toggleCashSessionBtn" class="btn sm">Open Shift</button>
+      <span id="firebaseStatus" class="badge" style="margin-left: 10px;">🔴 Offline</span>
+    </div>
+  </header>
+
+  <div class="app">
+    <nav class="sidebar">
+      <button class="nav-btn active" data-view="salesView">Sales</button>
+      <button class="nav-btn" data-view="productsView">Products</button>
+      <button class="nav-btn" data-view="customersView">Customers</button>
+      <button class="nav-btn" data-view="pendingView">Pending Bills</button>
+      <button class="nav-btn" data-view="cashView">Cash Mgmt</button>
+      <button class="nav-btn" data-view="dashboardView">Dashboard</button>
+      <button class="nav-btn" data-view="settingsView">Settings</button>
+    </nav>
+
+    <main class="main">
+      <!-- SALES -->
+      <section id="salesView" class="view active">
+        <div class="sales-layout">
+          <div class="sales-left">
+            <div class="panel">
+              <div class="panel-header">
+                <h2>Products</h2>
+                <input id="productSearch" type="text" placeholder="Search or scan barcode..." />
+              </div>
+              <div id="productList" class="product-list"></div>
+            </div>
+          </div>
+          <div class="sales-right">
+            <div class="panel">
+              <div class="panel-header space-between">
+                <h2>Current Bill</h2>
+                <button id="newBillBtn" class="btn sm secondary">New Bill</button>
+              </div>
+              <table class="cart-table">
+                <thead>
+                  <tr>
+                    <th>Item</th>
+                    <th>Qty</th>
+                    <th>Price</th>
+                    <th>Disc%</th>
+                    <th>Total</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="cartBody"></tbody>
+              </table>
+              <div class="cart-summary">
+                <div>
+                  <label>Bill Discount %:
+                    <input id="billDiscountInput" type="number" min="0" max="100" value="0" />
+                  </label>
+                </div>
+                <div class="totals">
+                  <div>Subtotal: <span id="subtotalSpan">0.00</span></div>
+                  <div>Discount: <span id="discountSpan">0.00</span></div>
+                  <div class="grand">Grand Total: <span id="grandTotalSpan">0.00</span></div>
+                </div>
+              </div>
+              <div class="cart-actions">
+                <select id="customerSelect">
+                  <option value="">Walk-in Customer</option>
+                </select>
+                <input id="pendingNoteInput" type="text" placeholder="Pending bill note (table no, name...)" />
+                <div class="btn-group">
+                  <button id="pendingBillBtn" class="btn secondary">Save Pending</button>
+                  <button id="payCashBtn" class="btn">Pay Cash</button>
+                  <button id="payCardBtn" class="btn">Pay Card</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel mt">
+              <div class="panel-header space-between">
+                <h3>Quick Refund</h3>
+                <input id="refundSaleIdInput" placeholder="Enter Sale ID" />
+              </div>
+              <button id="refundBtn" class="btn sm secondary">Refund Sale</button>
+              <p class="hint">Refund will create a negative sale in current store and shift.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PRODUCTS -->
+      <section id="productsView" class="view">
+        <div class="panel">
+          <div class="panel-header space-between">
+            <h2>Products</h2>
+            <button id="newProductBtn" class="btn sm">+ Product</button>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Barcode</th>
+                <th>Category</th>
+                <th>Price</th>
+                <th>Stock</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="productsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- CUSTOMERS -->
+      <section id="customersView" class="view">
+        <div class="panel">
+          <div class="panel-header space-between">
+            <h2>Customers</h2>
+            <button id="newCustomerBtn" class="btn sm">+ Customer</button>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Phone</th>
+                <th>Email</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="customersTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- PENDING BILLS -->
+      <section id="pendingView" class="view">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Pending Bills</h2>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Note</th>
+                <th>Items</th>
+                <th>Total</th>
+                <th>Created</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="pendingTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- CASH MANAGEMENT -->
+      <section id="cashView" class="view">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Cash Management</h2>
+          </div>
+          <div class="cash-grid">
+            <div>
+              <h3>Current Shift</h3>
+              <div id="cashCurrentInfo" class="info-box"></div>
+              <h4>Drawer Movements</h4>
+              <div class="form-row">
+                <select id="cashDirectionSelect">
+                  <option value="in">Cash In</option>
+                  <option value="out">Cash Out</option>
+                </select>
+                <input id="cashAmountInput" type="number" min="0" step="0.01" placeholder="Amount" />
+                <input id="cashReasonInput" type="text" placeholder="Reason" />
+                <button id="cashAddMovementBtn" class="btn sm">Add</button>
+              </div>
+              <ul id="cashMovementsList" class="list"></ul>
+            </div>
+            <div>
+              <h3>Recent Shifts</h3>
+              <ul id="cashSessionsList" class="list"></ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DASHBOARD -->
+      <section id="dashboardView" class="view">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Dashboard</h2>
+          </div>
+          <div class="dashboard-grid">
+            <div class="stat-card">
+              <div class="stat-label">Today Sales</div>
+              <div id="statTodaySales" class="stat-value">0.00</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Today Bills</div>
+              <div id="statTodayBills" class="stat-value">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Stock Value</div>
+              <div id="statStockValue" class="stat-value">0.00</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Refunds Today</div>
+              <div id="statRefunds" class="stat-value">0.00</div>
+            </div>
+          </div>
+          <p class="hint">Data synced with Firebase Cloud. Real-time updates enabled.</p>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="settingsView" class="view">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Settings</h2>
+          </div>
+          <div style="margin-bottom: 20px;">
+            <h3>Data Management</h3>
+            <button id="seedDemoDataBtn" class="btn sm secondary">Load Demo Data</button>
+            <button id="syncToFirebaseBtn" class="btn sm">Sync to Firebase</button>
+            <button id="clearAllDataBtn" class="btn sm danger">Clear All Data</button>
+          </div>
+          <div>
+            <h3>Firebase Status</h3>
+            <p id="firebaseStatusText">Checking connection...</p>
+          </div>
+          <p class="hint">This SmartPOS now uses Firebase as cloud backend. Data is automatically synced across devices.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- GENERIC MODAL -->
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle"></h3>
+        <button id="modalCloseBtn" class="btn sm secondary">&times;</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+      <div class="modal-footer">
+        <button id="modalCancelBtn" class="btn sm secondary">Cancel</button>
+        <button id="modalSaveBtn" class="btn sm">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDKs - Modular SDK from CDN -->
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+    import { getFirestore, collection, getDocs, addDoc, updateDoc, deleteDoc, doc, query, where, orderBy, onSnapshot, Timestamp, enableIndexedDbPersistence } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+
+    // Your web app's Firebase configuration
+    // REPLACE THESE VALUES WITH YOUR ACTUAL FIREBASE CONFIG
+    
+    // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyAbRMix5YDqM9s4LMu1jbw0hu0hDHmGuf4",
+  authDomain: "smartpos-7e101.firebaseapp.com",
+  projectId: "smartpos-7e101",
+  storageBucket: "smartpos-7e101.firebasestorage.app",
+  messagingSenderId: "321546253112",
+  appId: "1:321546253112:web:ce7db2ca693ef00afb07cd",
+  measurementId: "G-LEGVY0ZK4F"
+};
+
+    // Initialize Firebase
+    try {
+      const app = initializeApp(firebaseConfig);
+      const db = getFirestore(app);
+
+      // Enable offline persistence
+      enableIndexedDbPersistence(db)
+        .catch((err) => {
+          if (err.code == 'failed-precondition') {
+            console.warn('Persistence failed: Multiple tabs open');
+          } else if (err.code == 'unimplemented') {
+            console.warn('Persistence not available');
+          }
+        });
+
+      // Make db and Firestore functions available globally
+      window.firebaseDB = db;
+      window.firestoreFunctions = {
+        collection,
+        getDocs,
+        addDoc,
+        updateDoc,
+        deleteDoc,
+        doc,
+        query,
+        where,
+        orderBy,
+        onSnapshot,
+        Timestamp
+      };
+
+      // Update status indicator
+      const statusEl = document.getElementById('firebaseStatus');
+      if (statusEl) {
+        statusEl.textContent = '🟢 Online';
+        statusEl.style.color = '#10b981';
+      }
+
+      const statusText = document.getElementById('firebaseStatusText');
+      if (statusText) {
+        statusText.textContent = '✅ Connected to Firebase Cloud';
+        statusText.style.color = '#10b981';
+      }
+
+      console.log("✅ Firebase initialized successfully!");
+      console.log("📊 Firestore database ready");
+      
+      // Dispatch custom event to notify app.js
+      window.dispatchEvent(new CustomEvent('firebaseReady'));
+      
+    } catch (error) {
+      console.error("❌ Firebase initialization failed:", error);
+      const statusEl = document.getElementById('firebaseStatus');
+      if (statusEl) {
+        statusEl.textContent = '🔴 Error';
+        statusEl.style.color = '#ef4444';
+      }
+      const statusText = document.getElementById('firebaseStatusText');
+      if (statusText) {
+        statusText.textContent = `❌ Firebase Error: ${error.message}`;
+        statusText.style.color = '#ef4444';
+      }
+    }
+  </script>
+
+  <!-- Firebase Service Layer -->
+  <script src="firebase-service.js"></script>
+  
+  <!-- Main Application -->
+  <script src="app.js"></script>
+ 
+</body>
+</html>

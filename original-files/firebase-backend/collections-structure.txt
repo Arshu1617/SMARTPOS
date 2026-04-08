@@ -1,0 +1,18 @@
+Collections Structure:
+
+products:
+- productId
+- name
+- price
+- stock
+- category
+
+users:
+- userId
+- name
+- role
+
+sales:
+- billId
+- date
+- totalAmount

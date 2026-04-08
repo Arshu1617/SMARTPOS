@@ -1,0 +1,70 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Development mode - Allow all reads and writes
+    // ⚠️ WARNING: Replace these rules before going to production!
+    match /{document=**} {
+      allow read, write: if true;
+    }
+    
+    // Production rules (commented out - uncomment and customize when ready)
+    /*
+    // Helper function to check if user is authenticated
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    // Helper function to check if user is admin
+    function isAdmin() {
+      return isSignedIn() && 
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    
+    // Products - Read: Anyone, Write: Admins only
+    match /products/{productId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+    
+    // Customers - Read: Anyone, Write: Staff & Admins
+    match /customers/{customerId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn();
+      allow delete: if isAdmin();
+    }
+    
+    // Sales - Create: Anyone authenticated, Read/Update/Delete: Admins only
+    match /sales/{saleId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update, delete: if isAdmin();
+    }
+    
+    // Stores - Read: Anyone, Write: Admins only
+    match /stores/{storeId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+    
+    // Cash Sessions - Read: Staff in same store, Write: Managers & Admins
+    match /cashSessions/{sessionId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn();
+      allow delete: if isAdmin();
+    }
+    
+    // Pending Bills - Read/Write: Staff in same store
+    match /pendingBills/{billId} {
+      allow read, create, delete: if isSignedIn();
+      allow update: if isSignedIn();
+    }
+    
+    // Users collection - Read: Own profile, Write: Admins only
+    match /users/{userId} {
+      allow read: if isSignedIn() && request.auth.uid == userId;
+      allow write: if isAdmin();
+    }
+    */
+  }
+}
